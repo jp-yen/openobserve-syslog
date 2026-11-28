@@ -65,6 +65,7 @@ Lua スクリプトで整形された出力フィールドのメモ。
 | | `Cisco_PRI_Seq_Host_SD` | `<pri>seq1: host: [syslog@9...]: msg` (PRI+Seq+Host名+構造化データ、Cat3560CG等) |
 | | `Cisco_PRI_Seq_SD_Seq` | `<pri>seq1: [syslog@9...]: seq2: msg` (PRI+Seq+構造化データ+Seq2、Host名なし) |
 | | `Cisco_PRI_Seq_SD` | `<pri>seq1: [syslog@9...]: msg` (PRI+Seq+構造化データ、Host名なし) |
+| | `Cisco_PRI_Seq_Host_Seq` | `<pri>seq1: host: seq2: msg` (PRI+Seq+Host名+Seq2) |
 | | `Cisco_PRI_Seq_Host` | `<pri>seq: host: msg` (PRI+Seq+Host名) |
 | | `Cisco_PRI_Seq` | `<pri>seq: msg` (PRI+Seq、Host名なし) |
 | | `Cisco_PRI_Host` | `<pri>host: msg` (PRI+Host名、Seqなし) |
@@ -88,20 +89,21 @@ Lua スクリプトで整形された出力フィールドのメモ。
 ### OpenObserve
 
 * **公式ドキュメント:** [OpenObserve Self-hosted Installation](https://openobserve.ai/docs/guide/quickstart/#self-hosted-installation)
-* **イメージ:** `public.ecr.aws/zinclabs/openobserve:v1.1.2`
+* **イメージ:** `public.ecr.aws/zinclabs/openobserve:v1.2.0`
 * **コンテナ名:** `OpenObserve`
 * **ポートマッピング:**
   * `5080:5080` (OpenObserve の UI および API)
 * **ボリュームマッピング:**
   * `./openobserve/data/`: `/data/` (OpenObserve のデータ永続化用)
 * **環境変数:**
-  * `TZ=${TZ}` (タイムゾーン設定: .env で指定可能)
-  * `ZO_DATA_DIR` / `ZO_ROOT_USER_EMAIL` / `ZO_ROOT_USER_PASSWORD` (.env で指定可能)
+  * `TZ=${TZ:-Asia/Tokyo}` (タイムゾーン設定: `.env` で指定可能)
+  * `ZO_DATA_DIR` / `ZO_ROOT_USER_EMAIL` / `ZO_ROOT_USER_PASSWORD` (`.env` で指定可能。デフォルト: `/data`, `root@root.root`, `root`)
+* **実行ユーザー:** `${UID:-1000}:${GID:-1000}` (`.env` で指定可能)
 
 ### Fluent Bit
 
 * **公式ドキュメント:** [Fluent Bit Documentation](https://docs.fluentbit.io/)
-* **イメージ:** `fluent/fluent-bit:5.1.5`
+* **イメージ:** `fluent/fluent-bit:5.2.1`
 * **コンテナ名:** `fluent-bit`
 * **ポート:**
   * `514/tcp,udp`  # 標準的な RFC 5424, RFC 3164, YAMAHA RTX 形式用 (改行区切り)
@@ -192,6 +194,7 @@ Lua スクリプトで整形された出力フィールドのメモ。
 | `make reload` | `fluent-bit` コンテナを再起動して設定を即時反映 | 一般 |
 | `make ps` | 起動状況の確認 | 一般 |
 | `make conf_check` | Fluent Bit 設定ファイルの構文チェック（dry-run） | 一般 |
+| `make show_version` | Fluent Bit / OpenObserve コンテナのバージョン表示 | 一般 |
 | `make clean` | データ・ログの削除（初期化） | root |
 | `make update-image` | ローカルイメージ全削除後に再取得・再起動（ログ保持） | 一般 |
 | `make test_syslog` | 各パーサーへテスト syslog を送信（各機器・形式の検証） | 一般 |
@@ -222,11 +225,14 @@ pip3 install requests tqdm
     PASSWORD = "root"                        # パスワード
     STREAM_NAME = "syslog_ng"               # ストリーム名
     ORG_ID = "default"                      # 組織ID
-    CHUNK_SIZE = 10000                      # 一度に取得するログ数
-    
+    CHUNK_SIZE = 100000                     # 一度に取得するログ数
+
     # ログ取得範囲（日時指定）
-    START_TIME_STR = "2026-01-10 00:00:00"
-    END_TIME_STR   = "2026-01-17 23:59:59"
+    START_TIME_STR = "2026-03-30 12:00:00"
+    END_TIME_STR   = "2026-06-02 12:00:00"
+
+    # 追加の抽出条件（SQLのWHERE句形式。フィルターが不要な場合は "" とする）
+    QUERY_FILTER = "host = 'myhome-ix2207' and program = 'IPWC' and (pid = '003' OR pid = '004' OR pid = '013' OR pid = '028')"
     ```
 
     補足: OpenObserve 上のストリーム名表示は `syslog-ng` でも、SQL クエリでは `syslog_ng` を指定します。
