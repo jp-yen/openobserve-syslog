@@ -41,7 +41,7 @@ services:
       options:
         mode: "non-blocking"
         max-buffer-size: "4m"
-        syslog-address: "tcp://192.168.0.252:514"
+        syslog-address: "udp://192.168.0.252:514"
         syslog-facility: "daemon"
         syslog-format: "rfc5424"
         tag: "CoreDNS"

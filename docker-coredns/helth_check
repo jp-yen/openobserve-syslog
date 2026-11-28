@@ -1,12 +1,17 @@
 #!/bin/bash
-cd $HOME
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+COMPOSE_FILE="$SCRIPT_DIR/compose.yml"
 
-restart(){
-    docker compose -f openobserve-syslog/docker-coredns/docker-compose.yml restart 2>&1 >/dev/null
+restart() {
+    if [ "$(docker inspect -f '{{.State.Running}}' dns 2>/dev/null)" = "true" ]; then
+        docker compose -f "$COMPOSE_FILE" restart >/dev/null 2>&1
+    else
+        docker compose -f "$COMPOSE_FILE" up -d >/dev/null 2>&1
+    fi
 }
 
 if [ "restart" = "$1" ]; then
-    ( restart ) 2>&1 >/dev/null
+    restart
 else
-    ( nslookup www.yahoo.co.jp 127.1 || restart ) 2>&1 >/dev/null
+    nslookup -timeout=3 -retry=1 www.yahoo.co.jp 127.0.0.1 >/dev/null 2>&1 || restart
 fi
