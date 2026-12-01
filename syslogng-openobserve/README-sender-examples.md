@@ -75,13 +75,13 @@ log host <syslog server> time utc-offset plus 9
 log host <syslog server>level debugging facility local5
 ```
 
-#### NEC IX UNIVERGE (4514/udp)
+#### NEC IX UNIVERGE (514/udp)
 
 設定例:
 
 ```conf
 syslog facility local2
-syslog ip host <syslog server> port 4514
+syslog ip host <syslog server> port 514
 syslog timestamp datetime
 syslog id hostname
 
@@ -211,13 +211,6 @@ action(
 
 # デフォルト形式 (UDP)
 *.* @<syslog server>:514
-```
-
-**RFC 3164 形式専用ポートで送信する場合 (4514):**
-
-```conf
-*.* @@<syslog server>:4514  # TCP
-*.* @<syslog server>:4514   # UDP
 ```
 
 **設定の確認と反映:**

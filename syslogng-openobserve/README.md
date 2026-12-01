@@ -80,7 +80,7 @@ Lua スクリプトで整形された出力フィールドのメモ。
 | | `CEF` | CEF 形式 (`CEF:0\|...`) |
 | **アプリケーション / JSON** | `JSON` | 有効な JSON 構造化ログ（内部の logfmt / タイムスタンプも自動解析） |
 | | `LOGFMT` | 非 JSON だが `msg="..."` や `key=value` ペアを含む形式 |
-| **フォールバック** | `*_FALLBACK` | パース不能時に生ログをロストせず保存（`JSON_FALLBACK`, `RFC5424_FALLBACK`, `RFC3164_FALLBACK`, `Cisco_FALLBACK`, `FortiGate_FALLBACK`, `PAN-OS_FALLBACK`, `AlaxalA_FALLBACK`, `CEF_FALLBACK`, `RAW_FALLBACK`） |
+| **フォールバック** | `*_FALLBACK` | パース不能時に生ログをロストせず保存（`JSON_FALLBACK`, `RFC5424_FALLBACK`, `Cisco_FALLBACK`, `FortiGate_FALLBACK`, `PAN-OS_FALLBACK`, `AlaxalA_FALLBACK`, `CEF_FALLBACK`, `RAW_FALLBACK`） |
 
 
 
@@ -108,10 +108,9 @@ Lua スクリプトで整形された出力フィールドのメモ。
 * **イメージ:** `fluent/fluent-bit:5.2.1`
 * **コンテナ名:** `fluent-bit`
 * **ポート:**
-  * `514/tcp,udp`  # 標準的な RFC 5424, RFC 3164, YAMAHA RTX 形式用 (改行区切り)
+  * `514/tcp,udp`  # 標準的な RFC 5424, RFC 3164, YAMAHA RTX, NEC IX 等用 (改行区切り)
   * `2514/tcp`      # RFC 5424 octet-counted 形式用 (RFC 6587 / RFC 5425 フレーミング)
   * `3514/tcp,udp`  # Cisco 機器用 (PRI, シーケンス番号, 構造化データ等に対応)
-  * `4514/tcp,udp`  # 標準的な RFC 3164, RFC 5424, YAMAHA RTX, NEC IX 等用 (改行区切り)
   * `5514/tcp,udp`  # Fortigate 用 (Key-Value 形式)
   * `5515/tcp,udp`  # Palo Alto (PAN-OS) 用 (CSV 形式)
   * `6514/tcp,udp`  # JSON 構造化ログ / LOGFMT 形式用
@@ -145,10 +144,9 @@ Lua スクリプトで整形された出力フィールドのメモ。
 
     | ポート | プロトコル | 用途 |
     |--------|------------|------|
-    | 514 | TCP/UDP | 標準的な RFC 5424, RFC 3164, YAMAHA RTX 形式用 (改行区切り) |
+    | 514 | TCP/UDP | 標準的な RFC 5424, RFC 3164, YAMAHA RTX, NEC IX 等用 (改行区切り) |
     | 2514 | TCP | RFC 5424 octet-counted 形式用 (RFC 6587 / RFC 5425 フレーミング) |
     | 3514 | TCP/UDP | Cisco 機器用 (PRI, シーケンス番号, 構造化データ等に対応) |
-    | 4514 | TCP/UDP | 標準的な RFC 3164, RFC 5424, YAMAHA RTX, NEC IX 等用 (改行区切り) |
     | 5514 | TCP/UDP | Fortigate 用 (Key-Value 形式) |
     | 5515 | TCP/UDP | Palo Alto (PAN-OS) 用 (CSV 形式) |
     | 6514 | TCP/UDP | JSON 構造化ログ / LOGFMT 形式用 |

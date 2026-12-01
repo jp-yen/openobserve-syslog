@@ -87,7 +87,7 @@ test_syslog: NO_ROOT
 	@echo "Sending test syslog messages..."
 	@echo '<30>1 2026-08-22T11:00:00+09:00 myhost testapp 123 - - test RFC5424' | nc -u -w1 127.0.0.1 514
 	@MSG='<30>1 2026-08-22T11:00:00+09:00 myhost testapp 123 - - test RFC5424 octet-counted'; printf '%s %s' "$${#MSG}" "$$MSG" | nc -w1 127.0.0.1 2514
-	@echo '<30>Aug 22 11:00:00 myhost sshd[123]: test RFC3164' | nc -u -w1 127.0.0.1 4514
+	@echo '<30>Aug 22 11:00:00 myhost sshd[123]: test RFC3164' | nc -u -w1 127.0.0.1 514
 	@echo '<30>2026/08/22 11:00:00 [PPPoE] test YAMAHA' | nc -u -w1 127.0.0.1 514
 	@echo '<189>101: switch1: [syslog@9 s_sn="111"]: 201: *Aug 22 11:00:00.001 JST: %SYS-5-CONFIG_I: Cisco_PRI_Seq_Host_SD_Seq test' | nc -u -w1 127.0.0.1 3514
 	@echo '<189>102: switch2: [syslog@9 s_sn="222"]: *Aug 22 11:00:00.002 JST: %SYS-5-CONFIG_I: Cisco_PRI_Seq_Host_SD test' | nc -u -w1 127.0.0.1 3514

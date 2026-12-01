@@ -1,21 +1,14 @@
 -- syslog_standard.lua - 標準 Syslog パーサー (RFC 5424 / RFC 3164 / YAMAHA RTX / IX ルーター)
--- 対象ポート: 514 (UDP/TCP), 2514 (TCP octet-counted), 4514 (UDP/TCP)
+-- 対象ポート: 514 (UDP/TCP), 2514 (TCP octet-counted)
 package.path = package.path .. ";/fluent-bit/scripts/?.lua"
 local common = require("common")
 
 function process(tag, timestamp, record)
-    -- タグからデフォルトポートとソース名を決定する
-    local default_port, default_source
-    if tag:find("rfc3164") then
-        default_port, default_source = 4514, "s_rfc3164"
-    elseif tag:find("octet") then
-        default_port, default_source = 2514, "s_rfc5424"
-    else
-        default_port, default_source = 514,  "s_rfc5424"
-    end
+    -- タグからデフォルトポートを決定する
+    local default_port = tag:find("octet") and 2514 or 514
 
     local out, raw, host_from, port, transport =
-        common.create_base_record(tag, timestamp, record, default_port, default_source)
+        common.create_base_record(tag, timestamp, record, default_port, "s_rfc5424")
 
     if raw == "" then return 1, timestamp, out end
 
@@ -75,6 +68,6 @@ function process(tag, timestamp, record)
     -- =========================================================================
     -- 3. 両パーサーが失敗した場合: FALLBACK
     -- =========================================================================
-    out["parse_type"] = (default_port == 4514) and "RFC3164_FALLBACK" or "RFC5424_FALLBACK"
+    out["parse_type"] = "RFC5424_FALLBACK"
     return 1, timestamp, out
 end
