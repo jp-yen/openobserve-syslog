@@ -4,11 +4,9 @@ package.path = package.path .. ";/fluent-bit/scripts/?.lua"
 local common = require("common")
 
 function process(tag, timestamp, record)
-    local out, raw, host_from, port, transport =
-        common.create_base_record(tag, timestamp, record, 999, "s_cef")
+    local out, raw = common.create_base_record(tag, timestamp, record, 999, "s_cef")
 
     if raw == "" then return 1, timestamp, out end
-    out["raw_message"] = raw
 
     -- CEF ヘッダーの解析 (パイプ区切り 8フィールド)
     local ver, vendor, prod, dver, cls, name, sev, ext =
@@ -19,16 +17,20 @@ function process(tag, timestamp, record)
         return 1, timestamp, out
     end
 
+    local trimmed_vendor = common.trim(vendor)
+    local trimmed_prod   = common.trim(prod)
+    local trimmed_name   = common.trim(name)
+
     -- 共通フィールドの設定
     out["cef_version"]           = common.trim(ver)
-    out["device_vendor"]         = common.trim(vendor)
-    out["device_product"]        = common.trim(prod)
+    out["device_vendor"]         = trimmed_vendor
+    out["device_product"]        = trimmed_prod
     out["device_version"]        = common.trim(dver)
     out["device_event_class_id"] = common.trim(cls)
-    out["name"]                  = common.trim(name)
+    out["name"]                  = trimmed_name
     out["priority"]              = common.get_priority(common.trim(sev))
-    out["program"]               = common.trim(vendor) .. "/" .. common.trim(prod)
-    out["message"]               = common.trim(name)
+    out["program"]               = trimmed_vendor .. "/" .. trimmed_prod
+    out["message"]               = trimmed_name
 
     -- 拡張フィールド (Extension) のパース
     local gen_ts

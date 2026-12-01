@@ -35,51 +35,39 @@ local function extract_cisco_timestamp(msg)
 
     if not rest then return nil, msg end
 
-    local mn_key = month:sub(1,1):upper() .. month:sub(2,3):lower()
-    local mn     = common.month_map[mn_key] or month
-    local yr     = year or os.date("%Y")
-    local tz_str = (tz == "UTC" or tz == "GMT") and "Z" or "+09:00"
-
-    local gen_ts
-    if #mn == 2 then
-        local ts_iso = string.format("%s-%s-%02dT%s%s", yr, mn, tonumber(day) or 1, tpart, tz_str)
-        gen_ts = common.iso8601_to_unix(ts_iso)
-    end
-    return gen_ts, rest
+    return common.bsd_to_unix(month, day, tpart, year, tz), rest
 end
 
 -- %FACILITY-SEV-MNEMONIC: 形式の Cisco システムメッセージ識別子をパースして out を更新する
 -- 戻り値: message_body (識別子の後続メッセージ本文) または nil
 local function parse_cisco_facility_msg(msg, raw, out)
-    -- メッセージ本文から %FAC-SEV-MNEM: を検索
-    local fac, sev, mnem, body = msg:match("^%%([A-Z0-9_]+)%-([0-9]+)%-([A-Z0-9_]+):%s*(.*)")
-    if fac then
+    local function set_facility_fields(fac, sev, mnem)
         out["cisco_facility"] = fac
         out["cisco_severity"] = sev
         out["cisco_mnemonic"] = mnem
         out["facility"]       = string.upper(fac)
         out["program"]        = string.format("%%%s-%s-%s", fac, sev, mnem)
         out["priority"]       = common.get_priority(sev)
+    end
+
+    -- メッセージ本文から %FAC-SEV-MNEM: を検索
+    local fac, sev, mnem, body = msg:match("^%%([A-Z0-9_]+)%-([0-9]+)%-([A-Z0-9_]+):%s*(.*)")
+    if fac then
+        set_facility_fields(fac, sev, mnem)
         return body ~= "" and body or nil
     end
     -- 本文に含まれない場合は生ログ全体から検索 (出力フィールドのみ設定)
     local r_fac, r_sev, r_mnem = raw:match("%%([A-Z0-9_]+)%-([0-9]+)%-([A-Z0-9_]+)")
     if r_fac then
-        out["cisco_facility"] = r_fac
-        out["cisco_severity"] = r_sev
-        out["cisco_mnemonic"] = r_mnem
-        out["facility"]       = string.upper(r_fac)
-        out["program"]        = string.format("%%%s-%s-%s", r_fac, r_sev, r_mnem)
-        out["priority"]       = common.get_priority(r_sev)
+        set_facility_fields(r_fac, r_sev, r_mnem)
     end
     return nil
 end
 
 function process(tag, timestamp, record)
-    local out, raw, host_from = common.create_base_record(tag, timestamp, record, 3514, "s_cisco")
+    local out, raw = common.create_base_record(tag, timestamp, record, 3514, "s_cisco")
 
     if raw == "" then return 1, timestamp, out end
-    out["raw_message"] = raw
 
     local msg        = raw
     local parse_type = "Cisco_FALLBACK"
@@ -184,8 +172,7 @@ function process(tag, timestamp, record)
     if body then msg = body end
 
     -- FACILITY メッセージが含まれていれば parse_type を昇格する
-    if parse_type == "Cisco_FALLBACK" and
-       (out["cisco_facility"] or raw:match("%%[A-Z0-9_]+%-[0-9]+%-[A-Z0-9_]+")) then
+    if parse_type == "Cisco_FALLBACK" and out["cisco_facility"] then
         parse_type = "Cisco_FACILITY"
     end
 

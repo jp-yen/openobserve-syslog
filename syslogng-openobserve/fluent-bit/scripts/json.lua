@@ -97,11 +97,11 @@ local function parse_logfmt(msg, out)
 end
 
 function process(tag, timestamp, record)
-    local out, raw, host_from, port, transport =
+    local out, raw, host_from =
         common.create_base_record(tag, timestamp, record, 6514, "s_fluent_bit")
     local new_ts, pri
 
-    -- 生の受信メッセージを raw_message として保存
+    -- 生の受信メッセージを raw_message として保存 (空の場合は nil)
     out["raw_message"] = raw ~= "" and raw or nil
 
     -- Fluent Bit が付与するメタフィールドをスカラー値のみコピー
@@ -121,10 +121,6 @@ function process(tag, timestamp, record)
     elseif out["system"] and out["system"] ~= "" then
         out["host"] = out["system"]
     end
-    out["host_from"] = host_from
-
-    -- source を正しい値で上書き
-    out["source"] = string.format("s_fluent_bit/%d/%s", port, transport)
 
     -- メッセージ本文の決定 (parsed["log"] または parsed["message"] または record/raw)
     local msg = nil
@@ -150,7 +146,6 @@ function process(tag, timestamp, record)
             msg = common.trim(n_msg)
         end
     end
-    out["message"] = msg
 
     -- priority の初期値 (JSON フィールドから)
     pri = pri or record["level"] or record["severity"]
@@ -164,14 +159,12 @@ function process(tag, timestamp, record)
             if ts_from_msg then new_ts = ts_from_msg end
             if pri_from_msg then pri = pri_from_msg end
             msg = clean_msg
-            out["message"] = msg
         end
 
         -- 2. "t=... level=..." プレフィックスの除去
         local stripped = strip_logfmt_header(msg)
         if stripped ~= msg then
             msg = stripped
-            out["message"] = msg
         end
 
         -- 3. logfmt 形式 (msg="..." を含む) のパース
@@ -180,7 +173,6 @@ function process(tag, timestamp, record)
             if ts_from_kv and not new_ts then new_ts = ts_from_kv end
             if pri_from_kv then pri = pri_from_kv end
             msg = kv_msg
-            out["message"] = msg
         end
     end
 
@@ -204,7 +196,7 @@ function process(tag, timestamp, record)
              or tostring(msg):match("^[0-9T:%-+%.]+%s+([A-Z]+)%s+")
     end
     out["priority"] = common.get_priority(pri) or "INFO"
-    out["message"]  = common.trim(msg or out["message"] or raw)
+    out["message"]  = common.trim(msg or raw)
 
     -- raw が JSON でない場合: RFC 5424 / RFC 3164 / Syslog 形式のフォールバック判定
     local p_type = nil
@@ -244,9 +236,7 @@ function process(tag, timestamp, record)
                         or "JSON_FALLBACK"
 
     -- 内部フィールドの除去
-    out["log"]            = nil
-    out["remote_addr"]    = nil
-    out["source_address"] = nil
+    out["log"] = nil
 
     return 1, (new_ts or timestamp), out
 end

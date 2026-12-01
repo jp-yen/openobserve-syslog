@@ -77,20 +77,20 @@ local function parse_alaxala_timestamp(date_part, time_part)
     return nil
 end
 
--- パターンマッチを試みて、成功した場合は is_matched = true を返すヘルパー
--- fields テーブルへの多値代入を統一するためのクロージャ形式
--- 注: Lua では多値代入をまとめるネイティブな方法がないため、
---     各パターンは直接 process() 内で記述し、このヘルパーで is_matched だけ管理する
-local function matched(val)
-    return val ~= nil
-end
+-- パターン共通フラグメント
+local P_DATE4 = "(%d%d%d%d[/%-]%d%d[/%-]%d%d)"
+local P_DATE2 = "(%d%d[/%-]%d%d)"
+local P_TIME  = "([0-9:.]+)"
+local P_SW    = "([0-9]+[SIMB])"
+local P_LEVEL = "([ER][0-9])"
+local P_MOD   = "([%w_%-]+)"
+local P_PORT  = "(PORT:[%w_/%-]+)"
+local P_TAIL  = "([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)"
 
 function process(tag, timestamp, record)
-    local out, raw, host_from, port, transport =
-        common.create_base_record(tag, timestamp, record, 7514, "s_alaxala")
+    local out, raw = common.create_base_record(tag, timestamp, record, 7514, "s_alaxala")
 
     if raw == "" then return 1, timestamp, out end
-    out["raw_message"] = raw
 
     local msg = raw
 
@@ -114,49 +114,49 @@ function process(tag, timestamp, record)
 
     -- A1a: AX2600S (yyyy/mm/dd, IF識別子あり, wwwあり)
     log_type, date_part, time_part, sw_state, ev_level, module, if_id, msg_id, add_info, detail =
-        msg:match("^([A-Z]+)%s+(%d%d%d%d[/%-]%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([0-9]+[SIMB])%s+([ER][0-9])%s+([%w_%-]+)%s+(PORT:[%w_/%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-    is_matched = matched(log_type)
+        msg:match("^([A-Z]+)%s+" .. P_DATE4 .. "%s+" .. P_TIME .. "%s+" .. P_SW .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_PORT .. "%s+" .. P_TAIL)
+    is_matched = log_type ~= nil
 
     -- A1b: AX2600S (yyyy/mm/dd, IF識別子なし, wwwあり)
     if not is_matched then
         log_type, date_part, time_part, sw_state, ev_level, module, msg_id, add_info, detail =
-            msg:match("^([A-Z]+)%s+(%d%d%d%d[/%-]%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([0-9]+[SIMB])%s+([ER][0-9])%s+([%w_%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        is_matched = matched(log_type)
+            msg:match("^([A-Z]+)%s+" .. P_DATE4 .. "%s+" .. P_TIME .. "%s+" .. P_SW .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_TAIL)
+        is_matched = log_type ~= nil
     end
 
     -- A2a: AX3660S (mm/dd, IF識別子あり, wwwあり)
     if not is_matched then
         log_type, date_part, time_part, sw_state, ev_level, module, if_id, msg_id, add_info, detail =
-            msg:match("^([A-Z]+)%s+(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([0-9]+[SIMB])%s+([ER][0-9])%s+([%w_%-]+)%s+(PORT:[%w_/%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        is_matched = matched(log_type)
+            msg:match("^([A-Z]+)%s+" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+" .. P_SW .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_PORT .. "%s+" .. P_TAIL)
+        is_matched = log_type ~= nil
     end
 
     -- A2b: AX3660S (mm/dd, IF識別子なし, wwwあり)
     if not is_matched then
         log_type, date_part, time_part, sw_state, ev_level, module, msg_id, add_info, detail =
-            msg:match("^([A-Z]+)%s+(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([0-9]+[SIMB])%s+([ER][0-9])%s+([%w_%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        is_matched = matched(log_type)
+            msg:match("^([A-Z]+)%s+" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+" .. P_SW .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_TAIL)
+        is_matched = log_type ~= nil
     end
 
     -- A3a: AX3630S (mm/dd, IF識別子あり, wwwなし)
     if not is_matched then
         log_type, date_part, time_part, ev_level, module, if_id, msg_id, add_info, detail =
-            msg:match("^([A-Z]+)%s+(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([ER][0-9])%s+([%w_%-]+)%s+(PORT:[%w_/%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        is_matched = matched(log_type)
+            msg:match("^([A-Z]+)%s+" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_PORT .. "%s+" .. P_TAIL)
+        is_matched = log_type ~= nil
     end
 
     -- A3b: AX3630S (mm/dd, IF識別子なし, wwwなし)
     if not is_matched then
         log_type, date_part, time_part, ev_level, module, msg_id, add_info, detail =
-            msg:match("^([A-Z]+)%s+(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([ER][0-9])%s+([%w_%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        is_matched = matched(log_type)
+            msg:match("^([A-Z]+)%s+" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_TAIL)
+        is_matched = log_type ~= nil
     end
 
     -- A4: AX2100S (EVT LEVEL yy/mm/dd hh:mm:ss TASK Message)
     if not is_matched then
         log_type, ev_level, date_part, time_part, module, detail =
-            msg:match("^([A-Z]+)%s+([A-Z]+)%s+(%d%d[/%-]%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([%w_%-]+)%s+(.*)")
-        is_matched = matched(log_type)
+            msg:match("^([A-Z]+)%s+([A-Z]+)%s+(%d%d[/%-]%d%d[/%-]%d%d)%s+" .. P_TIME .. "%s+" .. P_MOD .. "%s+(.*)")
+        is_matched = log_type ~= nil
     end
 
     -- -------------------------------------------------------------------------
@@ -166,36 +166,36 @@ function process(tag, timestamp, record)
     -- B1a: AX2600S 画面出力 (yyyy/mm/dd, IF識別子あり, wwwあり)
     if not is_matched then
         date_part, time_part, sw_state, ev_level, module, if_id, msg_id, add_info, detail =
-            msg:match("^(%d%d%d%d[/%-]%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([0-9]+[SIMB])%s+([ER][0-9])%s+([%w_%-]+)%s+(PORT:[%w_/%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        if matched(date_part) then is_matched = true; log_type = "EVENT" end
+            msg:match("^" .. P_DATE4 .. "%s+" .. P_TIME .. "%s+" .. P_SW .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_PORT .. "%s+" .. P_TAIL)
+        if date_part ~= nil then is_matched = true; log_type = "EVENT" end
     end
 
     -- B1b: AX2600S 画面出力 (yyyy/mm/dd, IF識別子なし, wwwあり)
     if not is_matched then
         date_part, time_part, sw_state, ev_level, module, msg_id, add_info, detail =
-            msg:match("^(%d%d%d%d[/%-]%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([0-9]+[SIMB])%s+([ER][0-9])%s+([%w_%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        if matched(date_part) then is_matched = true; log_type = "EVENT" end
+            msg:match("^" .. P_DATE4 .. "%s+" .. P_TIME .. "%s+" .. P_SW .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_TAIL)
+        if date_part ~= nil then is_matched = true; log_type = "EVENT" end
     end
 
     -- B2a: AX3660S 画面出力 (mm/dd, IF識別子あり, wwwあり)
     if not is_matched then
         date_part, time_part, sw_state, ev_level, module, if_id, msg_id, add_info, detail =
-            msg:match("^(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([0-9]+[SIMB])%s+([ER][0-9])%s+([%w_%-]+)%s+(PORT:[%w_/%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        if matched(date_part) then is_matched = true; log_type = "EVENT" end
+            msg:match("^" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+" .. P_SW .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_PORT .. "%s+" .. P_TAIL)
+        if date_part ~= nil then is_matched = true; log_type = "EVENT" end
     end
 
     -- B2b: AX3660S 画面出力 (mm/dd, IF識別子なし, wwwあり)
     if not is_matched then
         date_part, time_part, sw_state, ev_level, module, msg_id, add_info, detail =
-            msg:match("^(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([0-9]+[SIMB])%s+([ER][0-9])%s+([%w_%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        if matched(date_part) then is_matched = true; log_type = "EVENT" end
+            msg:match("^" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+" .. P_SW .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_TAIL)
+        if date_part ~= nil then is_matched = true; log_type = "EVENT" end
     end
 
     -- B3: AX3630S 画面出力 (mm/dd, wwwなし)
     if not is_matched then
         date_part, time_part, ev_level, module, msg_id, add_info, detail =
-            msg:match("^(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([ER][0-9])%s+([%w_%-]+)%s+([0-9a-fA-F]+)%s+([0-9a-fA-F]+:[0-9a-fA-F]+)%s+(.*)")
-        if matched(date_part) then is_matched = true; log_type = "EVENT" end
+            msg:match("^" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+" .. P_LEVEL .. "%s+" .. P_MOD .. "%s+" .. P_TAIL)
+        if date_part ~= nil then is_matched = true; log_type = "EVENT" end
     end
 
     -- -------------------------------------------------------------------------
@@ -205,37 +205,37 @@ function process(tag, timestamp, record)
     -- C1: 汎用 yyyy/mm/dd 形式
     if not is_matched then
         log_type, date_part, time_part, ev_level, module, detail =
-            msg:match("^([A-Z]+)%s+(%d%d%d%d[/%-]%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([EWIDR][0-9]*)%s+([%w_%-]+)%s+(.*)")
-        is_matched = matched(log_type)
-    end
-
-    -- C2: AX3660S / AX3630S メッセージテキスト形式 (RTM: / TRO: 等)
-    --     例: EVT 08/22 12:00:00 RTM: BGP neighbor 10.0.0.1 Up
-    if not is_matched then
-        log_type, date_part, time_part, detail =
-            msg:match("^([A-Z]+)%s+(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+(.*)")
-        if matched(log_type) and detail and detail ~= "" then
-            is_matched = true
-            -- モジュール名はメッセージ先頭の "WORD:" から推測する
-            local guessed = detail:match("^([%w_%-]+):")
-            if guessed then module = guessed end
-        end
+            msg:match("^([A-Z]+)%s+" .. P_DATE4 .. "%s+" .. P_TIME .. "%s+([EWIDR][0-9]*)%s+" .. P_MOD .. "%s+(.*)")
+        is_matched = log_type ~= nil
     end
 
     -- C3: 従来 AX シリーズ形式 (mm/dd, SEVERITY + MODULE)
     --     例: LOG 08/22 11:00:00 I001 SYSTEM test legacy alaxala
     if not is_matched then
         log_type, date_part, time_part, ev_level, module, detail =
-            msg:match("^([A-Z]+)%s+(%d%d[/%-]%d%d)%s+([0-9:.]+)%s+([EWIDR][0-9]*)%s+([%w_%-]+)%s+(.*)")
-        is_matched = matched(log_type)
+            msg:match("^([A-Z]+)%s+" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+([EWIDR][0-9]*)%s+" .. P_MOD .. "%s+(.*)")
+        is_matched = log_type ~= nil
+    end
+
+    -- C2: AX3660S / AX3630S メッセージテキスト形式 (RTM: / TRO: 等)
+    --     例: EVT 08/22 12:00:00 RTM: BGP neighbor 10.0.0.1 Up
+    if not is_matched then
+        log_type, date_part, time_part, detail =
+            msg:match("^([A-Z]+)%s+" .. P_DATE2 .. "%s+" .. P_TIME .. "%s+(.*)")
+        if log_type ~= nil and detail and detail ~= "" then
+            is_matched = true
+            -- モジュール名はメッセージ先頭の "WORD:" から推測する
+            local guessed = detail:match("^" .. P_MOD .. ":")
+            if guessed then module = guessed end
+        end
     end
 
     -- C4: タイムスタンプなし簡易形式
     --     例: LOG E1 SYSTEM Power supply unit failure detected
     if not is_matched then
         log_type, ev_level, module, detail =
-            msg:match("^([A-Z]+)%s+([EWIDR][0-9]*)%s+([%w_%-]+)%s+(.*)")
-        is_matched = matched(log_type)
+            msg:match("^([A-Z]+)%s+([EWIDR][0-9]*)%s+" .. P_MOD .. "%s+(.*)")
+        is_matched = log_type ~= nil
     end
 
     -- -------------------------------------------------------------------------

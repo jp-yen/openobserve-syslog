@@ -4,11 +4,10 @@ package.path = package.path .. ";/fluent-bit/scripts/?.lua"
 local common = require("common")
 
 function process(tag, timestamp, record)
-    local out, raw, host_from = common.create_base_record(tag, timestamp, record, 5515, "s_panos")
+    local out, raw = common.create_base_record(tag, timestamp, record, 5515, "s_panos")
 
     if raw == "" then return 1, timestamp, out end
-    out["raw_message"] = raw
-    out["program"]     = "paloalto_panos"
+    out["program"] = "paloalto_panos"
 
     -- RFC 5424 スタイルのヘッダー: "YYYY-MM-DDTHH:MM:SS+TZ host - - - - csv_data"
     local ts_str, phost, csv =

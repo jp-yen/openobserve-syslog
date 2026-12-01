@@ -18,7 +18,6 @@ function process(tag, timestamp, record)
         common.create_base_record(tag, timestamp, record, default_port, default_source)
 
     if raw == "" then return 1, timestamp, out end
-    out["raw_message"] = raw
 
     -- =========================================================================
     -- 1. RFC 5424 を試みる

@@ -17,7 +17,7 @@ help:
 	@echo "    make up            (-) 起動 - 起動時は何もしない"
 	@echo "    make down          (-) 停止"
 	@echo "    make restart       (-) 停止して起動 (コンテナを再作成する)"
-	@echo "    make reload        (-) Fluent Bit の設定リロード (コンテナ再起動)"
+	@echo "    make reload        (-) Fluent Bit の設定チェック後に最短停止でコンテナ再作成"
 	@echo "    make ps            (-) 起動状況を確認"
 	@echo "    make clean         (*) データ、ログの削除"
 	@echo "    make update-image  (-) イメージを更新して再起動 (ログは保持)"
@@ -38,9 +38,9 @@ restart: NO_ROOT
 	@docker compose pull
 	@docker compose down && docker compose up -d
 
-reload: NO_ROOT
-	@echo "Restarting fluent-bit container..."
-	@docker compose restart fluent-bit
+reload: NO_ROOT conf_check
+	@echo "Recreating fluent-bit container..."
+	@docker compose up -d --force-recreate --no-deps -t 3 fluent-bit
 	@echo "Done."
 
 down:

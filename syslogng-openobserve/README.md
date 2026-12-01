@@ -57,6 +57,8 @@ Lua スクリプトで整形された出力フィールドのメモ。
 | **標準 Syslog** | `RFC5424` | RFC 5424 形式 (`<pri>1 YYYY-MM-DDTHH:MM:SS ...`、標準Linux/CoreDNS等) |
 | | `RFC3164_PRI_Host_Prog_PID` | `<pri> Mon DD HH:MM:SS host program[pid]: msg` (NEC UNIVERGE IX ルーター等) |
 | | `RFC3164_PRI_Host_Prog` | `<pri> Mon DD HH:MM:SS host program: msg` |
+| | `RFC3164_PRI_Prog_PID` | `<pri> Mon DD HH:MM:SS program[pid]: msg` (ホスト名なし、Docker syslog 等) |
+| | `RFC3164_PRI_Prog` | `<pri> Mon DD HH:MM:SS program: msg` (ホスト名・PIDなし) |
 | | `RFC3164_PRI_Host` | `<pri> Mon DD HH:MM:SS host msg` (プログラム名なし) |
 | | `RFC3164_PRI` | `<pri> Mon DD HH:MM:SS msg` (ホスト名なし) |
 | | `BSD` | PRI なしの BSD Syslog 形式 (`Mon DD HH:MM:SS ...`) |
@@ -166,7 +168,7 @@ Lua スクリプトで整形された出力フィールドのメモ。
         make reload
         ```
 
-        `fluent-bit` コンテナを再起動して設定を反映します。
+        事前構文チェック (`conf_check`) を実行してから `fluent-bit` コンテナのみを再作成 (`--force-recreate --no-deps`, `Grace 1`) し、OpenObserve を止めずに最短停止で設定・マウント変更を反映します。
 
     * **Compose 設定ファイル (docker-compose.yml) や `.env` を変更した場合:**
 
@@ -191,7 +193,7 @@ Lua スクリプトで整形された出力フィールドのメモ。
 | `make up` | コンテナの起動 | 一般 |
 | `make down` | コンテナの停止・削除 | 一般 |
 | `make restart` | `docker compose pull` 後にコンテナ再作成（更新反映） | 一般 |
-| `make reload` | `fluent-bit` コンテナを再起動して設定を即時反映 | 一般 |
+| `make reload` | 設定チェック (`conf_check`) 後に `fluent-bit` コンテナのみを最短停止で再作成 | 一般 |
 | `make ps` | 起動状況の確認 | 一般 |
 | `make conf_check` | Fluent Bit 設定ファイルの構文チェック（dry-run） | 一般 |
 | `make show_version` | Fluent Bit / OpenObserve コンテナのバージョン表示 | 一般 |
